@@ -1,0 +1,358 @@
+Use this as the final `.md` file, incorporating Replit’s own “task and plan” plus your master spec into one consolidated prompt.
+
+```markdown
+# Velvet Room 18+ Gameverse – Final Replit Agent Prompt
+
+## 1. Context
+
+You are Replit Agent acting as a **principal full‑stack architect** and **AAA game UX designer**.
+
+The user has provided a comprehensive AAA‑level specification for **“Velvet Room: 18+ Gameverse”**, and you (Replit) have already responded with this plan:
+
+> *A production-ready 18+ multiplayer web app with 6 real-time card/board games for couples and party groups using WebSocket synchronization*  
+> *I'll include the following features:*  
+> *Age gate (18+ verification) as mandatory first screen with no bypass*  
+> *Room creation and joining system with shareable codes supporting 2-6 players*  
+> *Real-time WebSocket synchronization with auto-reconnect for all game states*  
+> *Mode selection (Couples Remote, Couples Local, Friends, Party) with tailored experiences*  
+> *Deep Sync game: Dual reveal mechanic with simultaneous answer submission, sync scoring, partner mirroring, and shared intimacy meter progression*  
+> *Remote Heatwave game: Consent gates with 10s timers, calibration sliders, story relay mechanics, and repair tokens*  
+> *Dirty Confession Roulette: Trilemma wheel (Answer/Dare/Drink), group voting, risk ladder system, and anonymous confession pool*  
+> *Kinky Charades: Hidden roles, timed 60s rounds, emoji heat reactions, and bluff detection mechanics*  
+> *Naughty Ladder: 40-space isometric board game with zone-based cards (Safe→Flirty→Spicy→Wild), ladders/snakes, and combo chains*  
+> *Blush or Drink: Shared questions with secret answers, group blush voting, safe skip system (3 limit), and escalation unlocks*  
+> *Universal card engine with 20+ parametric mechanics (dual reveal, consent gates, group vote, emoji heat, etc.) and tag-based filtering*  
+> *Safety features: boundary toggles per room, safe word instant pause, consent requirements for spicy content, and repair tokens*  
+> *AAA animations: 3D card flips, token bounce physics, emoji particles, consent heartbeat pulses, zone glows, and 60fps transitions using Framer Motion*  
+> *Glass morphism UI with deep purple/neon magenta/cyan color scheme and Inter typography*  
+> *Mobile-responsive layout with portrait/landscape modes, 48px touch targets, swipe gestures, and haptic feedback*  
+> *Live player presence system with emoji reactions and real-time chat in lobby*  
+> *Game switching mid-session while preserving room state and player progress*
+
+Use this as the baseline execution plan.
+
+---
+
+## 2. Non‑Negotiable Goals
+
+- Build a **production‑ready, fully playable, real‑time multiplayer web app** inside **one Repl**.  
+- Implement **all 6 games** end‑to‑end with real game loops, not placeholders.  
+- Use a **modern, efficient, strongly‑typed stack** with WebSockets, DB, and shared types.  
+- Honor all **safety, consent, and 18+ constraints**.  
+- Provide a clean architecture that can scale and be extended.
+
+---
+
+## 3. Stack & Architecture
+
+### 3.1 Tech Stack
+
+- **Backend**
+  - Node.js + TypeScript
+  - Fastify (or Express) for HTTP APIs
+  - Socket.IO (or ws) for WebSockets (rooms, game events, presence)
+  - Prisma ORM with PostgreSQL (or SQLite if more practical on Replit)
+- **Frontend**
+  - React 18 + TypeScript
+  - Vite (or Replit’s preferred React toolchain)
+  - TailwindCSS
+  - Framer Motion (or compatible animation lib)
+- **Shared**
+  - Shared TypeScript types for events, state, cards, and mechanics
+
+### 3.2 Project Structure
+
+```
+/backend
+  src/server.ts
+  src/websocket/index.ts
+  src/websocket/rooms.ts
+  src/websocket/games.ts
+  src/routes/auth.ts
+  src/routes/rooms.ts
+  src/routes/config.ts
+  src/games/deepSync/*
+  src/games/remoteHeatwave/*
+  src/games/dirtyConfession/*
+  src/games/kinkyCharades/*
+  src/games/naughtyLadder/*
+  src/games/blushOrDrink/*
+  src/services/cardEngine.ts
+  src/services/boundaryFilter.ts
+  src/services/progression.ts
+  src/db/schema.prisma
+  src/db/seed.ts
+
+/frontend
+  src/pages/AgeGate.tsx
+  src/pages/ModeSelect.tsx
+  src/pages/RoomCreate.tsx
+  src/pages/RoomJoin.tsx
+  src/pages/Lobby.tsx
+  src/pages/GameView.tsx
+  src/components/ui/*
+  src/components/games/*
+  src/components/layout/*
+  src/state/useRoom.ts
+  src/state/useGame.ts
+  src/hooks/useWebSocket.ts
+  src/hooks/usePresence.ts
+  src/styles/globals.css
+  src/styles/animations.css
+
+/shared
+  types/room.ts
+  types/games.ts
+  types/cards.ts
+  types/events.ts
+```
+
+Configure `.replit` / `replit.nix` so **one Run** command starts backend and frontend.
+
+---
+
+## 4. Core Systems
+
+### 4.1 Room + WebSocket System
+
+**Room state:**
+
+```
+interface RoomState {
+  id: string;
+  mode: 'COUPLES_REMOTE' | 'COUPLES_LOCAL' | 'FRIENDS' | 'PARTY';
+  players: Player[];
+  activeGame?: {
+    id: string;
+    phase: 'LOBBY' | 'ROUND' | 'VOTING' | 'RESULT';
+    state: GameState;
+  };
+  settings: {
+    intensity: number;
+    boundaries: string[];
+    safeWordEnabled: boolean;
+  };
+}
+```
+
+**Events (server‑authoritative):**
+
+- `ROOM_JOIN`
+- `ROOM_LEAVE`
+- `ROOM_UPDATE`
+- `PLAYER_READY`
+- `GAME_SELECT`
+- `GAME_STATE`
+- `ROUND_START`
+- `ROUND_ACTION`
+- `ROUND_RESULT`
+- `CHAT_MESSAGE`
+- `EMOJI_REACT`
+- `SAFE_SKIP`
+- `CONSENT_GATE`
+
+Implement validation, authorization, and idempotent handlers.
+
+### 4.2 Universal Card & Mechanic Engine
+
+Define:
+
+```
+interface MechanicFlags {
+  dualReveal?: boolean;
+  tieredVulnerability?: boolean;
+  mirroring?: boolean;
+  answerDareDrink?: boolean;
+  groupVote?: boolean;
+  riskLadder?: boolean;
+  hiddenRoles?: boolean;
+  anonymousPool?: boolean;
+  emojiHeat?: boolean;
+  consentGate?: boolean;
+  safeSkips?: boolean;
+  repairTokens?: boolean;
+  boundaryFiltered?: boolean;
+  boardEffect?: boolean;
+  comboChain?: boolean;
+  unlockableDeck?: boolean;
+  calibrationSliders?: boolean;
+}
+interface CardTemplate {
+  id: string;
+  tags: string[];
+  type: 'QUESTION' | 'DARE' | 'CHALLENGE' | 'VOTE' | 'BOARD';
+  mechanics: MechanicFlags;
+  prompt: string;        // generic / parametric, ORIGINAL only
+  alternatives: string[];
+}
+```
+
+Implement:
+
+- Tag‑based filtering (mode, intensity, theme, boundaries)
+- Mechanic‑driven resolutions (e.g., dual reveal flow, vote flow, dare/drink flow)
+- Deck progression / unlocks
+
+---
+
+## 5. Game Specs (Logic & Look)
+
+Implement these **6 games** exactly as below, fully functional.
+
+### 5.1 Deep Sync (Couples – Intimacy Builder)
+
+- Mechanics: Dual reveal, tiered vulnerability, mirroring, shared intimacy meter.
+- Flow:
+  1. Draw question from deck based on current tier and boundaries.
+  2. Both answer privately.
+  3. Simultaneous reveal animation, compute “sync” score.
+  4. Mirroring step: partner paraphrases (simple scoring via completion).
+  5. Increase shared intimacy meter; advance tiers when thresholds hit.
+  6. Endgame: “Future Vision” questions to co‑design future plans.
+- UI:
+  - Split screen, each side with answer and reveal animation.
+  - Heartbeat/sync animations on high alignment.
+  - Intimacy meter arc at top.
+
+### 5.2 Remote Heatwave (Couples – Long Distance)
+
+- Mechanics: Consent gate, calibration sliders, story relay, repair tokens.
+- Flow:
+  1. Spinner selects category (verbal, fantasy, tease).
+  2. Both see card but must independently tap “I’m in” in 10s.
+  3. If both accept: show full prompt; if not, auto‑downgrade.
+  4. Partners alternate lines in a story; timer per turn.
+  5. Either can use a repair token to switch to reassurance/soft card.
+  6. Heat meter controls which deck next card comes from.
+- UI:
+  - Central spinner; consent buttons with pulsing heart.
+  - Story text appears in alternating bubbles with typewriter effect.
+  - Heat meter visual at top.
+
+### 5.3 Dirty Confession Roulette (Friends/Party)
+
+- Mechanics: Answer/Dare/Drink trilemma, group voting, risk ladder, anonymous confession pool.
+- Flow:
+  1. Roulette wheel spins to card category.
+  2. Target must choose answer vs dare vs drink.
+  3. Group votes on believability/harshness; majority drives penalty.
+  4. Risk ladder: track dodges/drinks; on threshold, force wild card.
+  5. Some rounds use anonymous confessions and guessing.
+- UI:
+  - Physics‑based wheel.
+  - Voting UI with real‑time bars.
+  - Risk ladder at side with milestone markers.
+
+### 5.4 Kinky Charades (Friends/Party 3–6)
+
+- Mechanics: Hidden roles, timed rounds, emoji heat, bluff/guessing.
+- Flow:
+  1. One player gets a secret prompt + role modifier.
+  2. They must describe via text/emojis without banned words.
+  3. 60‑second timer, others spam reactions (heat meter).
+  4. Group guesses prompt; score for correct guesses + convincing acting.
+  5. Some rounds use bluff stories; others must call it.
+- UI:
+  - Drawer view with instructions, others see only hints.
+  - Big central timer.
+  - Emoji particle reactions tied to heat meter.
+
+### 5.5 Naughty Ladder (Board Game)
+
+- Mechanics: Board zones, ladders/snakes, tile‑linked cards, combo chains.
+- Flow:
+  1. Each player has a token on a 40‑space track (Safe → Wild zones).
+  2. Roll dice client‑side, send action, server validates move.
+  3. Landing tile triggers card from zone deck.
+  4. Ladders up on positive behaviors (sync, bravery), snakes down on skips.
+  5. Combo tiles alter upcoming turns (double moves, swap positions, etc.).
+- UI:
+  - Isometric board with glowing zones.
+  - Animated token movement along path.
+  - Hover/tap tooltips for tile effects.
+
+### 5.6 Blush or Drink (Drinking)
+
+- Mechanics: Shared question + secret answers, blush voting, safe skips, escalation.
+- Flow:
+  1. Group gets question; everyone answers secretly.
+  2. Show one or more extreme answers.
+  3. Group votes blush level; bottom half drinks, top half get small perks.
+  4. Each player has 3 safe skips; after that, skipping has mild penalties.
+  5. As more intense answers appear, escalate deck tier.
+- UI:
+  - Central question, answer reveal area.
+  - Blush meter UI with color shifts.
+  - Vote sliders/cards and animated drink icons.
+
+---
+
+## 6. UI/UX, Visual & Motion
+
+- Dark neon/glassmorphism style (deep purple + neon magenta + cyan).
+- Inter font, clear hierarchy, minimal clutter.
+- Framer Motion:
+  - Card flip / draw / discard.
+  - Board token movement with easing.
+  - Emoji bursts on reactions.
+  - Smooth page transitions, respect `prefers-reduced-motion`.
+- Mobile:
+  - Portrait: main content + bottom dock (chat, reactions, controls).
+  - Landscape: split view (players + board).
+  - 48px touch targets, gesture‑friendly.
+
+---
+
+## 7. Safety, Age, IP
+
+- First screen: 18+ age gate, no bypass.
+- No explicit media storage; text/choices only.
+- Strong consent and boundaries system:
+  - Boundary tags per room, stored in settings.
+  - Safe word that pauses current round and switches to aftercare.
+- All card prompts must be **original** and generic (parametric templates).  
+  Do **not** copy or paraphrase from any commercial products or articles.
+
+---
+
+## 8. Replit‑Specific Requirements
+
+- Single Run command must:
+  - Start backend (API + WebSockets).
+  - Start frontend dev server or serve built frontend via backend.
+- Use environment variables for DB URL and secrets.
+- Provide `README.md` with:
+  - Setup (on Replit).
+  - How to create/join a room.
+  - How to play each of the 6 games.
+  - How to add new card packs/games.
+
+---
+
+## 9. Build Strategy for Replit Agent
+
+Follow this sequence:
+
+1. Generate and show **architecture plan + file tree**.  
+2. Implement backend foundation:
+   - Prisma schema + migrations
+   - Fastify server + REST routes
+   - WebSocket bootstrapping
+3. Implement shared types and card engine.
+4. Implement **one game (Deep Sync)** fully E2E (backend + frontend) and verify it runs.
+5. Implement remaining 5 games reusing the generic engine.
+6. Implement full UI/UX styling and animations.
+7. Add age gate, safety systems, and game switching.
+8. Write and finalize `README.md`.
+
+Do not leave any modules as pseudo‑code. Everything referenced must exist and compile.
+
+---
+
+**Instruction:**  
+Use this prompt as the authoritative specification and produce a complete, production‑ready implementation of Velvet Room: 18+ Gameverse in this Repl.
+```
+
+You can save this as e.g. `VELVET_ROOM_FINAL_PROMPT.md` and paste it directly into Replit Agent.
+
+Sources
