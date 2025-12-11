@@ -1,0 +1,230 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { motion } from "framer-motion";
+import { GlassCard } from "@/components/ui/glass-card";
+import { NeonButton } from "@/components/ui/neon-button";
+import { AnimatedBackground } from "@/components/layout/animated-background";
+import { useGameStore } from "@/state/useGameStore";
+import type { GameMode } from "@shared/schema";
+import { Heart, Users, PartyPopper, Wifi, WifiOff } from "lucide-react";
+
+interface ModeOption {
+  id: GameMode;
+  category: "couples" | "friends" | "party";
+  isOnline: boolean;
+  title: string;
+  description: string;
+  playerCount: string;
+  icon: typeof Heart;
+}
+
+const modes: ModeOption[] = [
+  {
+    id: "COUPLES_LOCAL",
+    category: "couples",
+    isOnline: false,
+    title: "Couples Local",
+    description: "Share a device, share the moment",
+    playerCount: "2 players",
+    icon: Heart,
+  },
+  {
+    id: "COUPLES_REMOTE",
+    category: "couples",
+    isOnline: true,
+    title: "Couples Remote",
+    description: "Connect across any distance",
+    playerCount: "2 players",
+    icon: Heart,
+  },
+  {
+    id: "FRIENDS_LOCAL",
+    category: "friends",
+    isOnline: false,
+    title: "Friends Local",
+    description: "Pass the phone, spill the secrets",
+    playerCount: "3-6 players",
+    icon: Users,
+  },
+  {
+    id: "FRIENDS_ONLINE",
+    category: "friends",
+    isOnline: true,
+    title: "Friends Online",
+    description: "Virtual hangout, real confessions",
+    playerCount: "3-6 players",
+    icon: Users,
+  },
+  {
+    id: "PARTY_LOCAL",
+    category: "party",
+    isOnline: false,
+    title: "Party Local",
+    description: "One screen, maximum chaos",
+    playerCount: "3-6 players",
+    icon: PartyPopper,
+  },
+  {
+    id: "PARTY_ONLINE",
+    category: "party",
+    isOnline: true,
+    title: "Party Online",
+    description: "Remote party, no limits",
+    playerCount: "3-6 players",
+    icon: PartyPopper,
+  },
+];
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export default function ModeSelect() {
+  const [selectedMode, setSelectedMode] = useState<GameMode | null>(null);
+  const [, navigate] = useLocation();
+
+  const handleContinue = () => {
+    if (selectedMode) {
+      navigate(`/room/create?mode=${selectedMode}`);
+    }
+  };
+
+  const handleJoinRoom = () => {
+    navigate("/room/join");
+  };
+
+  return (
+    <div className="min-h-screen p-4 md:p-8">
+      <AnimatedBackground />
+      
+      <div className="max-w-5xl mx-auto">
+        {/* Header */}
+        <motion.div 
+          className="text-center mb-8"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <h1 className="text-4xl md:text-5xl font-bold mb-2">
+            <span className="text-foreground">Choose Your </span>
+            <span className="text-neon-magenta">Mode</span>
+          </h1>
+          <p className="text-muted-foreground">
+            Select how you want to play tonight
+          </p>
+        </motion.div>
+
+        {/* Mode Grid */}
+        <motion.div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          {modes.map((mode) => {
+            const Icon = mode.icon;
+            const isSelected = selectedMode === mode.id;
+            
+            return (
+              <motion.div key={mode.id} variants={itemVariants}>
+                <GlassCard
+                  variant={isSelected ? "neon" : "default"}
+                  className={`p-5 cursor-pointer transition-all duration-200 ${
+                    isSelected ? "border-neon-magenta" : "hover:border-white/20"
+                  }`}
+                  onClick={() => setSelectedMode(mode.id)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  data-testid={`card-mode-${mode.id}`}
+                >
+                  {/* Left border accent */}
+                  <div 
+                    className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-lg ${
+                      mode.isOnline ? "bg-neon-magenta" : "bg-neon-cyan"
+                    }`}
+                  />
+                  
+                  <div className="flex items-start gap-4">
+                    {/* Icon */}
+                    <div className={`p-3 rounded-md ${
+                      mode.category === "couples" ? "bg-neon-magenta/20" :
+                      mode.category === "friends" ? "bg-neon-cyan/20" :
+                      "bg-neon-purple/20"
+                    }`}>
+                      <Icon className={`w-6 h-6 ${
+                        mode.category === "couples" ? "text-neon-magenta" :
+                        mode.category === "friends" ? "text-neon-cyan" :
+                        "text-neon-purple"
+                      }`} />
+                    </div>
+                    
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-semibold text-foreground">{mode.title}</h3>
+                        {mode.isOnline ? (
+                          <Wifi className="w-4 h-4 text-neon-magenta" />
+                        ) : (
+                          <WifiOff className="w-4 h-4 text-neon-cyan" />
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">{mode.description}</p>
+                      <span className="text-xs text-muted-foreground/70">{mode.playerCount}</span>
+                    </div>
+                  </div>
+                  
+                  {/* Selection indicator */}
+                  {isSelected && (
+                    <motion.div
+                      className="absolute top-3 right-3 w-3 h-3 rounded-full bg-neon-magenta"
+                      layoutId="selection"
+                      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                    />
+                  )}
+                </GlassCard>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+
+        {/* Action Buttons */}
+        <motion.div 
+          className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+        >
+          <NeonButton
+            variant="magenta"
+            size="lg"
+            disabled={!selectedMode}
+            onClick={handleContinue}
+            className="w-full sm:w-auto min-w-[200px]"
+            data-testid="button-create-room"
+          >
+            Create Room
+          </NeonButton>
+          
+          <NeonButton
+            variant="ghost"
+            size="lg"
+            onClick={handleJoinRoom}
+            className="w-full sm:w-auto min-w-[200px]"
+            data-testid="button-join-room"
+          >
+            Join Existing Room
+          </NeonButton>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

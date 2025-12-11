@@ -2,167 +2,121 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE */
+/* Velvet Room - Dark Mode Only Neon Glassmorphism Theme */
 :root {
-  --button-outline: rgba(0,0,0, .10);
-  --badge-outline: rgba(0,0,0, .05);
-  --opaque-button-border-intensity: -8;
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
-  --background: 270 15% 98%;
-  --foreground: 270 15% 12%;
-  --border: 270 12% 92%;
-  --card: 270 15% 96%;
-  --card-foreground: 270 15% 15%;
-  --card-border: 270 12% 90%;
-  --sidebar: 270 15% 94%;
-  --sidebar-foreground: 270 15% 18%;
-  --sidebar-border: 270 12% 88%;
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+  
+  /* Deep Purple Base - #1a0b2e */
+  --background: 270 50% 11%;
+  --foreground: 270 10% 95%;
+  --border: 270 30% 20%;
+  
+  /* Card with glassmorphism */
+  --card: 270 40% 14%;
+  --card-foreground: 270 10% 95%;
+  --card-border: 270 30% 22%;
+  
+  /* Sidebar */
+  --sidebar: 270 45% 12%;
+  --sidebar-foreground: 270 10% 92%;
+  --sidebar-border: 270 30% 18%;
   --sidebar-primary: 328 100% 50%;
-  --sidebar-primary-foreground: 328 20% 98%;
-  --sidebar-accent: 270 18% 88%;
-  --sidebar-accent-foreground: 270 18% 20%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 270 30% 18%;
+  --sidebar-accent-foreground: 270 10% 90%;
   --sidebar-ring: 328 100% 50%;
-  --popover: 270 15% 92%;
-  --popover-foreground: 270 15% 20%;
-  --popover-border: 270 12% 86%;
-  --primary: 328 100% 35%;
-  --primary-foreground: 328 20% 98%;
-  --secondary: 270 18% 86%;
-  --secondary-foreground: 270 18% 22%;
-  --muted: 270 18% 90%;
-  --muted-foreground: 270 18% 35%;
-  --accent: 270 20% 88%;
-  --accent-foreground: 270 20% 25%;
-  --destructive: 0 84% 38%;
-  --destructive-foreground: 0 20% 98%;
-  --input: 270 25% 75%;
+  
+  /* Popover */
+  --popover: 270 40% 12%;
+  --popover-foreground: 270 10% 92%;
+  --popover-border: 270 30% 20%;
+  
+  /* Primary - Neon Magenta #ff006e */
+  --primary: 328 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  
+  /* Secondary */
+  --secondary: 270 25% 18%;
+  --secondary-foreground: 270 10% 90%;
+  
+  /* Muted */
+  --muted: 270 20% 16%;
+  --muted-foreground: 270 10% 60%;
+  
+  /* Accent */
+  --accent: 270 30% 20%;
+  --accent-foreground: 270 10% 90%;
+  
+  /* Destructive */
+  --destructive: 0 84% 45%;
+  --destructive-foreground: 0 0% 100%;
+  
+  /* Input */
+  --input: 270 25% 25%;
   --ring: 328 100% 50%;
-  --chart-1: 328 85% 35%;
-  --chart-2: 174 85% 30%;
-  --chart-3: 270 70% 35%;
-  --chart-4: 40 85% 35%;
-  --chart-5: 210 85% 35%;
-  --font-sans: Open Sans, sans-serif;
+  
+  /* Neon Colors */
+  --neon-magenta: 328 100% 50%;
+  --neon-cyan: 174 100% 42%;
+  --neon-purple: 270 80% 60%;
+  
+  /* Zone Colors for Naughty Ladder */
+  --zone-safe: 210 80% 50%;
+  --zone-flirty: 330 80% 60%;
+  --zone-spicy: 25 90% 55%;
+  --zone-wild: 0 85% 55%;
+  
+  /* Glass effects */
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  
+  /* Charts */
+  --chart-1: 328 90% 65%;
+  --chart-2: 174 85% 50%;
+  --chart-3: 270 75% 65%;
+  --chart-4: 40 90% 60%;
+  --chart-5: 210 85% 60%;
+  
+  /* Typography */
+  --font-sans: Inter, system-ui, sans-serif;
   --font-serif: Georgia, serif;
-  --font-mono: Menlo, monospace;
+  --font-mono: 'JetBrains Mono', monospace;
+  
   --radius: .5rem;
-  --shadow-2xs: 0px 2px 0px 0px hsl(270 15% 12% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(270 15% 12% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(270 15% 12% / 0.00), 0px 1px 2px -1px hsl(270 15% 12% / 0.00);
-  --shadow: 0px 2px 0px 0px hsl(270 15% 12% / 0.00), 0px 1px 2px -1px hsl(270 15% 12% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(270 15% 12% / 0.00), 0px 2px 4px -1px hsl(270 15% 12% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(270 15% 12% / 0.00), 0px 4px 6px -1px hsl(270 15% 12% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(270 15% 12% / 0.00), 0px 8px 10px -1px hsl(270 15% 12% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(270 15% 12% / 0.00);
-  --tracking-normal: 0em;
   --spacing: 0.25rem;
+  --tracking-normal: 0em;
+  
+  /* Shadows for depth */
+  --shadow-2xs: 0px 2px 4px hsl(270 50% 5% / 0.3);
+  --shadow-xs: 0px 2px 6px hsl(270 50% 5% / 0.35);
+  --shadow-sm: 0px 4px 8px hsl(270 50% 5% / 0.4);
+  --shadow: 0px 6px 12px hsl(270 50% 5% / 0.45);
+  --shadow-md: 0px 8px 16px hsl(270 50% 5% / 0.5);
+  --shadow-lg: 0px 12px 24px hsl(270 50% 5% / 0.55);
+  --shadow-xl: 0px 16px 32px hsl(270 50% 5% / 0.6);
+  --shadow-2xl: 0px 24px 48px hsl(270 50% 5% / 0.65);
 
-/* Fallback for older browsers */
+  /* Border fallbacks */
   --sidebar-primary-border: hsl(var(--sidebar-primary));
-  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
   --sidebar-accent-border: hsl(var(--sidebar-accent));
-  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --primary-border: hsl(var(--primary));
-  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --secondary-border: hsl(var(--secondary));
-  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --muted-border: hsl(var(--muted));
-  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --accent-border: hsl(var(--accent));
-  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --destructive-border: hsl(var(--destructive));
-  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+  --primary-border: hsl(328 100% 58%);
+  --secondary-border: hsl(270 25% 25%);
+  --muted-border: hsl(270 20% 22%);
+  --accent-border: hsl(270 30% 28%);
+  --destructive-border: hsl(0 84% 52%);
 }
 
+/* Force dark mode always */
 .dark {
   --button-outline: rgba(255,255,255, .10);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 9;
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
-  --background: 270 5% 8%;
-  --foreground: 270 5% 95%;
-  --border: 270 5% 16%;
-  --card: 270 5% 10%;
-  --card-foreground: 270 5% 92%;
-  --card-border: 270 5% 14%;
-  --sidebar: 270 5% 12%;
-  --sidebar-foreground: 270 5% 90%;
-  --sidebar-border: 270 5% 18%;
-  --sidebar-primary: 328 100% 50%;
-  --sidebar-primary-foreground: 328 10% 98%;
-  --sidebar-accent: 270 8% 16%;
-  --sidebar-accent-foreground: 270 8% 88%;
-  --sidebar-ring: 328 100% 50%;
-  --popover: 270 5% 14%;
-  --popover-foreground: 270 5% 88%;
-  --popover-border: 270 5% 20%;
-  --primary: 328 100% 32%;
-  --primary-foreground: 328 10% 98%;
-  --secondary: 270 8% 18%;
-  --secondary-foreground: 270 8% 86%;
-  --muted: 270 8% 20%;
-  --muted-foreground: 270 8% 65%;
-  --accent: 270 10% 18%;
-  --accent-foreground: 270 10% 85%;
-  --destructive: 0 84% 35%;
-  --destructive-foreground: 0 10% 98%;
-  --input: 270 15% 30%;
-  --ring: 328 100% 50%;
-  --chart-1: 328 90% 65%;
-  --chart-2: 174 85% 60%;
-  --chart-3: 270 75% 65%;
-  --chart-4: 40 90% 65%;
-  --chart-5: 210 85% 65%;
-  --shadow-2xs: 0px 2px 0px 0px hsl(270 5% 95% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(270 5% 95% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(270 5% 95% / 0.00), 0px 1px 2px -1px hsl(270 5% 95% / 0.00);
-  --shadow: 0px 2px 0px 0px hsl(270 5% 95% / 0.00), 0px 1px 2px -1px hsl(270 5% 95% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(270 5% 95% / 0.00), 0px 2px 4px -1px hsl(270 5% 95% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(270 5% 95% / 0.00), 0px 4px 6px -1px hsl(270 5% 95% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(270 5% 95% / 0.00), 0px 8px 10px -1px hsl(270 5% 95% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(270 5% 95% / 0.00);
-
-/* Fallback for older browsers */
-  --sidebar-primary-border: hsl(var(--sidebar-primary));
-  --sidebar-primary-border: hsl(from hsl(var(--sidebar-primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --sidebar-accent-border: hsl(var(--sidebar-accent));
-  --sidebar-accent-border: hsl(from hsl(var(--sidebar-accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --primary-border: hsl(var(--primary));
-  --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --secondary-border: hsl(var(--secondary));
-  --secondary-border: hsl(from hsl(var(--secondary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --muted-border: hsl(var(--muted));
-  --muted-border: hsl(from hsl(var(--muted)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --accent-border: hsl(var(--accent));
-  --accent-border: hsl(from hsl(var(--accent)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
-
-  /* Fallback for older browsers */
-  --destructive-border: hsl(var(--destructive));
-  --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
 @layer base {
