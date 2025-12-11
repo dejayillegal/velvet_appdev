@@ -1,0 +1,147 @@
+Below is an updated spec snippet you can paste into your Replit prompt / README to make the agent fix the current issues and complete the pending tasks.
+
+***
+
+## 🔧 Current Issues and Pending Tasks (Must Fix in This Update)
+
+The existing implementation in this Repl has several open problems. Treat these as **blocking** and fix them as part of this update.
+
+### 1. Critical bug – Room creation not working
+
+- Symptom:  
+  - Clicking **“Create Room”** does nothing or throws an exception; no room is created and no navigation to the lobby occurs.
+- Requirements:
+  - Implement and verify the full end‑to‑end flow:
+    - Frontend:  
+      - `RoomCreate` page must call a real HTTP endpoint or emit a WS event (whichever architecture is chosen) and handle success/error states.
+      - On success, update local room store and navigate to **Lobby** with the returned `roomId` and player info.
+      - Show a clear error toast if room creation fails (network error, validation, server error).
+    - Backend:
+      - `POST /api/rooms` (or equivalent) must:
+        - Validate payload (mode, subMode, playerName, etc.).
+        - Create a room in the DB with a unique shareable code.
+        - Return JSON with `roomId`, `code`, initial `RoomState`.
+      - WebSocket layer must support joining the newly created room immediately after.
+  - Add at least one small integration test (or manual test instructions) to confirm:
+    - Create room → receive valid `roomId` and code.
+    - Auto‑join as host.
+    - Lobby renders with 1 player.
+
+***
+
+### 2. Stop slider from repeating endlessly
+
+- There is a slider/carousel (likely in onboarding or a UI component) that loops endlessly and never settles.
+- Requirements:
+  - Implement a **finite** slider behavior:
+    - Either stop auto‑sliding after N loops, or only slide on user interaction.
+    - Ensure it respects `prefers-reduced-motion` and disables autoplay in that case.
+  - Provide props or config to control:
+    - Looping (true/false).
+    - Auto‑play interval.
+    - Number of loops before stopping.
+  - Remove any janky or distracting infinite scroll behavior that interferes with gameplay focus.
+
+***
+
+### 3. Improve playing without room codes
+
+- Current UX requires manual sharing/entering of room codes in ways that may be clunky.
+- Requirements:
+  - Streamline no‑friction join for typical flows:
+    - If a user just created a room on the same device, join them automatically without prompting for the code again.
+    - Provide a **“Join Last Room”** quick action if a player recently played and the room is still active.
+  - For sharing:
+    - Add a **“Copy room link”** button that copies a full URL with the room code as a query or path segment.
+    - On visiting that URL, auto‑populate code and take the user directly to join flow.
+
+***
+
+### 4. Organize core for future growth
+
+- Current code is partially organized but must be made more modular and extensible.
+- Requirements:
+  - Refactor to a **clear core structure**:
+    - `/core/rooms` – room state management, join/leave, code generation.
+    - `/core/games` – registration and lookup for all games (Deep Sync, Remote Heatwave, etc.).
+    - `/core/cards` – universal card engine and mechanics.
+    - `/core/ws` – WebSocket event definitions and handlers.
+  - Introduce a `GameRegistry`:
+    - Map game IDs to:
+      - Game metadata (name, max players, supported modes).
+      - State machine implementation.
+      - Client UI component key.
+    - This allows easy addition of new games later.
+
+***
+
+### 5. Add more cards to games
+
+- Current decks are too small or repetitive.
+- Requirements:
+  - For each of the 6 flagship games:
+    - Expand card pools with more **original**, parametric templates (no copying from real products or articles).
+    - Ensure a good spread across intensities (Safe/Flirty/Spicy/Wild).
+    - Tag all cards correctly for:
+      - Mode (Couples/Friends/Party).
+      - Intensity tier.
+      - Themes and boundaries.
+  - Wire new cards into the universal card engine so:
+    - Boundary filters and intensity sliders are respected.
+    - Decks don’t repeat the same few prompts too often.
+
+***
+
+### 6. Make animations look better
+
+- Some animations are currently abrupt or basic.
+- Requirements:
+  - Use Framer Motion (or similar) to:
+    - Smoothen card flips and transitions (easing, duration ~200–300ms).
+    - Improve token movement on the board (arc/bounce, not teleport).
+    - Refine overlays (cards, modals, toasts) with consistent enter/exit motions.
+  - Ensure:
+    - 60fps target on modern hardware.
+    - Respect `prefers-reduced-motion` (fall back to minimal, non‑distracting transitions).
+
+***
+
+### 7. Add guide for setup (README and in‑app hints)
+
+- Currently missing or incomplete setup guidance.
+- Requirements:
+  - **README.md** must include:
+    - How to run on Replit (exact steps).
+    - How to create a room and start each game.
+    - Any environment variables needed (DB URL, etc.).
+  - In‑app:
+    - Add a short, dismissible **“How to play this game”** overlay the first time a user starts each game.
+    - Keep it concise: 3–5 bullet points per game explaining:
+      - Objective.
+      - Turn structure.
+      - Special tiles/mechanics (for board games).
+
+***
+
+### 8. Priority order for this update
+
+In this update, implement **in this order**:
+
+1. Fix **room creation bug** and verify room → lobby → game works cleanly.  
+2. Improve **playing without room codes** (auto‑join for creator, join links).  
+3. Stop slider infinite loop and refine critical animations.  
+4. Organize core into `/core/*` and implement `GameRegistry`.  
+5. Expand card sets for all 6 games and wire into the card engine.  
+6. Write/update **README** and in‑app game guides.
+
+All changes must be:
+
+- Type‑safe (TypeScript strict with no errors).
+- Integrated and tested in the actual running Repl.
+- Backwards‑compatible with the existing Velvet Room spec (no game removed or downgraded).
+
+***
+
+You can paste this whole section at the bottom of your existing Replit prompt / `VELVET_ROOM_FINAL_PROMPT.md` so the agent explicitly addresses the current bugs and pending tasks while working on the rest of the app.
+
+Sources

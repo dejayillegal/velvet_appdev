@@ -25,7 +25,8 @@ import {
   Wine,
   Send,
   Play,
-  Loader2
+  Loader2,
+  Link2
 } from "lucide-react";
 
 const gameIcons: Record<string, typeof Heart> = {
@@ -61,6 +62,14 @@ export default function Lobby() {
   const handleCopyCode = async () => {
     if (!room) return;
     await navigator.clipboard.writeText(room.id);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyLink = async () => {
+    if (!room) return;
+    const url = `${window.location.origin}/room/join?code=${room.id}`;
+    await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -112,17 +121,28 @@ export default function Lobby() {
           <GlassCard className="p-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">Room Code</span>
-              <button
-                onClick={handleCopyCode}
-                className="p-2 hover:bg-white/10 rounded transition-colors"
-                data-testid="button-copy-code"
-              >
-                {copied ? (
-                  <Check className="w-4 h-4 text-neon-cyan" />
-                ) : (
-                  <Copy className="w-4 h-4 text-muted-foreground" />
-                )}
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleCopyCode}
+                  className="p-2 hover:bg-white/10 rounded transition-colors"
+                  data-testid="button-copy-code"
+                  title="Copy code"
+                >
+                  {copied ? (
+                    <Check className="w-4 h-4 text-neon-cyan" />
+                  ) : (
+                    <Copy className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </button>
+                <button
+                  onClick={handleCopyLink}
+                  className="p-2 hover:bg-white/10 rounded transition-colors"
+                  data-testid="button-copy-link"
+                  title="Copy invite link"
+                >
+                  <Link2 className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
             </div>
             <p className="text-2xl font-mono font-bold text-center tracking-widest text-foreground">
               {room.id}

@@ -1,12 +1,24 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 export function AnimatedBackground() {
+  const prefersReducedMotion = useReducedMotion();
+  
+  const animationTransition = prefersReducedMotion 
+    ? { duration: 0 } 
+    : { duration: 20, repeat: 2, ease: "easeInOut" as const };
+    
+  const secondaryTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 25, repeat: 2, ease: "easeInOut" as const };
+    
+  const tertiaryTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 15, repeat: 2, ease: "easeInOut" as const };
+
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden">
-      {/* Base gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-[#1a0b2e] via-[#0f0620] to-[#1a0b2e]" />
       
-      {/* Animated gradient orbs */}
       <motion.div
         className="absolute w-[600px] h-[600px] rounded-full opacity-30"
         style={{
@@ -14,16 +26,12 @@ export function AnimatedBackground() {
           left: "10%",
           top: "20%",
         }}
-        animate={{
+        animate={prefersReducedMotion ? {} : {
           x: [0, 100, 0],
           y: [0, -50, 0],
           scale: [1, 1.2, 1],
         }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+        transition={animationTransition}
       />
       
       <motion.div
@@ -33,16 +41,12 @@ export function AnimatedBackground() {
           right: "10%",
           bottom: "20%",
         }}
-        animate={{
+        animate={prefersReducedMotion ? {} : {
           x: [0, -80, 0],
           y: [0, 60, 0],
           scale: [1, 1.3, 1],
         }}
-        transition={{
-          duration: 25,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+        transition={secondaryTransition}
       />
       
       <motion.div
@@ -53,18 +57,13 @@ export function AnimatedBackground() {
           top: "50%",
           transform: "translate(-50%, -50%)",
         }}
-        animate={{
+        animate={prefersReducedMotion ? {} : {
           scale: [1, 1.5, 1],
           opacity: [0.25, 0.15, 0.25],
         }}
-        transition={{
-          duration: 15,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
+        transition={tertiaryTransition}
       />
       
-      {/* Noise overlay */}
       <div 
         className="absolute inset-0 opacity-[0.03]"
         style={{
@@ -72,7 +71,6 @@ export function AnimatedBackground() {
         }}
       />
       
-      {/* Vignette */}
       <div 
         className="absolute inset-0"
         style={{

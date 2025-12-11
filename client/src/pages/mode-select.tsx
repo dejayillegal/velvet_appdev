@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -94,43 +94,73 @@ const itemVariants = {
 export default function ModeSelect() {
   const [selectedMode, setSelectedMode] = useState<GameMode | null>(null);
   const [isStartingLocal, setIsStartingLocal] = useState(false);
+  const [connectionReady, setConnectionReady] = useState(false);
   const [, navigate] = useLocation();
-  const { connect, send } = useWebSocket();
-  const { room, setPlayerName } = useGameStore();
+  const { connect, send, isConnected } = useWebSocket();
+  const { room, setPlayerName, isConnected: storeConnected, setError, error } = useGameStore();
 
   const selectedModeData = modes.find(m => m.id === selectedMode);
   const isLocalMode = selectedModeData && !selectedModeData.isOnline;
 
-  const handleStartLocalGame = async () => {
+  useEffect(() => {
+    connect();
+  }, [connect]);
+
+  useEffect(() => {
+    if (storeConnected) {
+      setConnectionReady(true);
+    }
+  }, [storeConnected]);
+
+  useEffect(() => {
+    if (room && isStartingLocal) {
+      navigate(`/lobby/${room.id}`);
+    }
+  }, [room, isStartingLocal, navigate]);
+
+  const handleStartLocalGame = useCallback(async () => {
     if (!selectedMode || !isLocalMode) return;
     
     setIsStartingLocal(true);
+    setError(null);
     
-    connect();
+    if (!isConnected()) {
+      connect();
+      let attempts = 0;
+      const checkConnection = setInterval(() => {
+        attempts++;
+        if (isConnected()) {
+          clearInterval(checkConnection);
+          sendCreateRoom();
+        } else if (attempts > 20) {
+          clearInterval(checkConnection);
+          setIsStartingLocal(false);
+          setError('Failed to connect to server. Please try again.');
+        }
+      }, 100);
+    } else {
+      sendCreateRoom();
+    }
     
-    setTimeout(() => {
+    function sendCreateRoom() {
       setPlayerName("Player 1");
       
       send({
         type: "ROOM_CREATE",
         payload: { 
-          mode: selectedMode, 
+          mode: selectedMode!, 
           playerName: "Player 1", 
           settings: {
             intensity: 2,
             boundaries: [],
             safeWordEnabled: true,
-            maxPlayers: selectedMode.includes("COUPLES") ? 2 : 4,
+            maxPlayers: selectedMode!.includes("COUPLES") ? 2 : 4,
             isLocal: true,
           }
         },
       });
-    }, 500);
-  };
-
-  if (room && isLocalMode) {
-    navigate(`/lobby/${room.id}`);
-  }
+    }
+  }, [selectedMode, isLocalMode, connect, send, setPlayerName, isConnected, setError]);
 
   const handleContinue = () => {
     if (!selectedMode) return;
@@ -151,7 +181,6 @@ export default function ModeSelect() {
       <AnimatedBackground />
       
       <div className="max-w-5xl mx-auto">
-        {/* Header */}
         <motion.div 
           className="text-center mb-8"
           initial={{ opacity: 0, y: -20 }}
@@ -166,7 +195,6 @@ export default function ModeSelect() {
           </p>
         </motion.div>
 
-        {/* Mode Grid */}
         <motion.div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8"
           variants={containerVariants}
@@ -189,7 +217,6 @@ export default function ModeSelect() {
                   whileTap={{ scale: 0.98 }}
                   data-testid={`card-mode-${mode.id}`}
                 >
-                  {/* Left border accent */}
                   <div 
                     className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-lg ${
                       mode.isOnline ? "bg-neon-magenta" : "bg-neon-cyan"
@@ -197,7 +224,6 @@ export default function ModeSelect() {
                   />
                   
                   <div className="flex items-start gap-4">
-                    {/* Icon */}
                     <div className={`p-3 rounded-md ${
                       mode.category === "couples" ? "bg-neon-magenta/20" :
                       mode.category === "friends" ? "bg-neon-cyan/20" :
@@ -224,7 +250,6 @@ export default function ModeSelect() {
                     </div>
                   </div>
                   
-                  {/* Selection indicator */}
                   {isSelected && (
                     <motion.div
                       className="absolute top-3 right-3 w-3 h-3 rounded-full bg-neon-magenta"
@@ -238,7 +263,16 @@ export default function ModeSelect() {
           })}
         </motion.div>
 
-        {/* Action Buttons */}
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="p-3 rounded-md bg-destructive/20 border border-destructive/30 text-sm text-destructive text-center mb-4"
+          >
+            {error}
+          </motion.div>
+        )}
+
         <motion.div 
           className="flex flex-col sm:flex-row gap-4 justify-center items-center"
           initial={{ opacity: 0, y: 20 }}

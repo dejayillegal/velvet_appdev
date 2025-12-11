@@ -1,68 +1,16 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useEffect } from 'react';
+import { io, Socket } from 'socket.io-client';
 import { useGameStore } from '@/state/useGameStore';
 import type { ClientEvent, ServerEvent } from '@shared/schema';
+
+let socketInstance: Socket | null = null;
 
 export function useWebSocket() {
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
   const isConnecting = useRef(false);
   
-  const connect = useCallback(() => {
-    const { socket, setSocket, setConnected, setError } = useGameStore.getState();
-    
-    if (socket?.readyState === WebSocket.OPEN || isConnecting.current) return;
-    
-    isConnecting.current = true;
-    
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    
-    const ws = new WebSocket(wsUrl);
-    
-    ws.onopen = () => {
-      isConnecting.current = false;
-      setConnected(true);
-      setSocket(ws);
-      reconnectAttempts.current = 0;
-      console.log('WebSocket connected');
-    };
-    
-    ws.onclose = () => {
-      isConnecting.current = false;
-      setConnected(false);
-      setSocket(null);
-      
-      if (reconnectAttempts.current < maxReconnectAttempts) {
-        reconnectAttempts.current++;
-        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
-        setTimeout(() => {
-          const state = useGameStore.getState();
-          if (!state.socket && !isConnecting.current) {
-            connect();
-          }
-        }, delay);
-      }
-    };
-    
-    ws.onerror = (error) => {
-      isConnecting.current = false;
-      console.error('WebSocket error:', error);
-      setError('Connection error. Retrying...');
-    };
-    
-    ws.onmessage = (event) => {
-      try {
-        const message: ServerEvent = JSON.parse(event.data);
-        handleServerEvent(message);
-      } catch (e) {
-        console.error('Failed to parse message:', e);
-      }
-    };
-    
-    setSocket(ws);
-  }, []);
-  
-  const handleServerEvent = (event: ServerEvent) => {
+  const handleServerEvent = useCallback((event: ServerEvent) => {
     const { 
       setRoom, 
       setPlayerId, 
@@ -73,6 +21,9 @@ export function useWebSocket() {
     
     switch (event.type) {
       case 'ROOM_CREATED':
+        if (event.payload.room.players[0]?.id) {
+          setPlayerId(event.payload.room.players[0].id);
+        }
         setRoom(event.payload.room);
         setLoading(false);
         break;
@@ -114,23 +65,76 @@ export function useWebSocket() {
         setLoading(false);
         break;
     }
-  };
-  
-  const send = useCallback((event: ClientEvent) => {
-    const ws = useGameStore.getState().socket;
-    if (ws?.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(event));
-    } else {
-      console.error('WebSocket not connected');
-    }
   }, []);
   
+  const connect = useCallback(() => {
+    const { setConnected, setError } = useGameStore.getState();
+    
+    if (socketInstance?.connected || isConnecting.current) return;
+    
+    isConnecting.current = true;
+    
+    socketInstance = io({
+      path: '/ws',
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: maxReconnectAttempts,
+      reconnectionDelay: 1000,
+    });
+    
+    socketInstance.on('connect', () => {
+      isConnecting.current = false;
+      setConnected(true);
+      reconnectAttempts.current = 0;
+      console.log('Socket.IO connected');
+    });
+    
+    socketInstance.on('disconnect', () => {
+      isConnecting.current = false;
+      setConnected(false);
+      console.log('Socket.IO disconnected');
+    });
+    
+    socketInstance.on('connect_error', (error) => {
+      isConnecting.current = false;
+      console.error('Socket.IO connection error:', error);
+      setError('Connection error. Retrying...');
+    });
+    
+    socketInstance.on('message', (data: string) => {
+      try {
+        const message: ServerEvent = JSON.parse(data);
+        handleServerEvent(message);
+      } catch (e) {
+        console.error('Failed to parse message:', e);
+      }
+    });
+  }, [handleServerEvent]);
+  
+  const send = useCallback((event: ClientEvent) => {
+    if (socketInstance?.connected) {
+      socketInstance.emit('message', JSON.stringify(event));
+    } else {
+      console.error('Socket.IO not connected, attempting to connect...');
+      connect();
+      setTimeout(() => {
+        if (socketInstance?.connected) {
+          socketInstance.emit('message', JSON.stringify(event));
+        }
+      }, 500);
+    }
+  }, [connect]);
+  
   const disconnect = useCallback(() => {
-    const { socket, setSocket, setConnected } = useGameStore.getState();
-    socket?.close();
-    setSocket(null);
+    const { setConnected } = useGameStore.getState();
+    socketInstance?.disconnect();
+    socketInstance = null;
     setConnected(false);
   }, []);
   
-  return { connect, disconnect, send };
+  const isConnected = useCallback(() => {
+    return socketInstance?.connected ?? false;
+  }, []);
+  
+  return { connect, disconnect, send, isConnected };
 }
