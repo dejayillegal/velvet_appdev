@@ -1,24 +1,18 @@
-import { useEffect, useCallback, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { useGameStore } from '@/state/useGameStore';
 import type { ClientEvent, ServerEvent } from '@shared/schema';
 
 export function useWebSocket() {
-  const { 
-    socket, 
-    setSocket, 
-    setConnected, 
-    setRoom, 
-    setPlayerId,
-    setError,
-    setLoading,
-    addChatMessage 
-  } = useGameStore();
-  
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
+  const isConnecting = useRef(false);
   
   const connect = useCallback(() => {
-    if (socket?.readyState === WebSocket.OPEN) return;
+    const { socket, setSocket, setConnected, setError } = useGameStore.getState();
+    
+    if (socket?.readyState === WebSocket.OPEN || isConnecting.current) return;
+    
+    isConnecting.current = true;
     
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -26,6 +20,7 @@ export function useWebSocket() {
     const ws = new WebSocket(wsUrl);
     
     ws.onopen = () => {
+      isConnecting.current = false;
       setConnected(true);
       setSocket(ws);
       reconnectAttempts.current = 0;
@@ -33,18 +28,24 @@ export function useWebSocket() {
     };
     
     ws.onclose = () => {
+      isConnecting.current = false;
       setConnected(false);
       setSocket(null);
       
-      // Attempt reconnection
       if (reconnectAttempts.current < maxReconnectAttempts) {
         reconnectAttempts.current++;
         const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
-        setTimeout(connect, delay);
+        setTimeout(() => {
+          const state = useGameStore.getState();
+          if (!state.socket && !isConnecting.current) {
+            connect();
+          }
+        }, delay);
       }
     };
     
     ws.onerror = (error) => {
+      isConnecting.current = false;
       console.error('WebSocket error:', error);
       setError('Connection error. Retrying...');
     };
@@ -59,9 +60,17 @@ export function useWebSocket() {
     };
     
     setSocket(ws);
-  }, [socket, setSocket, setConnected, setError]);
+  }, []);
   
-  const handleServerEvent = useCallback((event: ServerEvent) => {
+  const handleServerEvent = (event: ServerEvent) => {
+    const { 
+      setRoom, 
+      setPlayerId, 
+      setError, 
+      setLoading, 
+      addChatMessage 
+    } = useGameStore.getState();
+    
     switch (event.type) {
       case 'ROOM_CREATED':
         setRoom(event.payload.room);
@@ -105,7 +114,7 @@ export function useWebSocket() {
         setLoading(false);
         break;
     }
-  }, [setRoom, setPlayerId, setError, setLoading, addChatMessage]);
+  };
   
   const send = useCallback((event: ClientEvent) => {
     const ws = useGameStore.getState().socket;
@@ -117,10 +126,11 @@ export function useWebSocket() {
   }, []);
   
   const disconnect = useCallback(() => {
+    const { socket, setSocket, setConnected } = useGameStore.getState();
     socket?.close();
     setSocket(null);
     setConnected(false);
-  }, [socket, setSocket, setConnected]);
+  }, []);
   
   return { connect, disconnect, send };
 }

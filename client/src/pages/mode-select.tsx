@@ -5,8 +5,9 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { NeonButton } from "@/components/ui/neon-button";
 import { AnimatedBackground } from "@/components/layout/animated-background";
 import { useGameStore } from "@/state/useGameStore";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import type { GameMode } from "@shared/schema";
-import { Heart, Users, PartyPopper, Wifi, WifiOff } from "lucide-react";
+import { Heart, Users, PartyPopper, Wifi, WifiOff, Loader2 } from "lucide-react";
 
 interface ModeOption {
   id: GameMode;
@@ -92,10 +93,51 @@ const itemVariants = {
 
 export default function ModeSelect() {
   const [selectedMode, setSelectedMode] = useState<GameMode | null>(null);
+  const [isStartingLocal, setIsStartingLocal] = useState(false);
   const [, navigate] = useLocation();
+  const { connect, send } = useWebSocket();
+  const { room, setPlayerName } = useGameStore();
+
+  const selectedModeData = modes.find(m => m.id === selectedMode);
+  const isLocalMode = selectedModeData && !selectedModeData.isOnline;
+
+  const handleStartLocalGame = async () => {
+    if (!selectedMode || !isLocalMode) return;
+    
+    setIsStartingLocal(true);
+    
+    connect();
+    
+    setTimeout(() => {
+      setPlayerName("Player 1");
+      
+      send({
+        type: "ROOM_CREATE",
+        payload: { 
+          mode: selectedMode, 
+          playerName: "Player 1", 
+          settings: {
+            intensity: 2,
+            boundaries: [],
+            safeWordEnabled: true,
+            maxPlayers: selectedMode.includes("COUPLES") ? 2 : 4,
+            isLocal: true,
+          }
+        },
+      });
+    }, 500);
+  };
+
+  if (room && isLocalMode) {
+    navigate(`/lobby/${room.id}`);
+  }
 
   const handleContinue = () => {
-    if (selectedMode) {
+    if (!selectedMode) return;
+    
+    if (isLocalMode) {
+      handleStartLocalGame();
+    } else {
       navigate(`/room/create?mode=${selectedMode}`);
     }
   };
@@ -206,23 +248,34 @@ export default function ModeSelect() {
           <NeonButton
             variant="magenta"
             size="lg"
-            disabled={!selectedMode}
+            disabled={!selectedMode || isStartingLocal}
             onClick={handleContinue}
             className="w-full sm:w-auto min-w-[200px]"
             data-testid="button-create-room"
           >
-            Create Room
+            {isStartingLocal ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                Starting...
+              </>
+            ) : isLocalMode ? (
+              "Start Game"
+            ) : (
+              "Create Room"
+            )}
           </NeonButton>
           
-          <NeonButton
-            variant="ghost"
-            size="lg"
-            onClick={handleJoinRoom}
-            className="w-full sm:w-auto min-w-[200px]"
-            data-testid="button-join-room"
-          >
-            Join Existing Room
-          </NeonButton>
+          {!isLocalMode && (
+            <NeonButton
+              variant="ghost"
+              size="lg"
+              onClick={handleJoinRoom}
+              className="w-full sm:w-auto min-w-[200px]"
+              data-testid="button-join-room"
+            >
+              Join Existing Room
+            </NeonButton>
+          )}
         </motion.div>
       </div>
     </div>
