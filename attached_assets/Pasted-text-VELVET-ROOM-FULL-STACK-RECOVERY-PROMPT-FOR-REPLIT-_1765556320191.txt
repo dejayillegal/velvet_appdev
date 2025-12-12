@@ -1,0 +1,1112 @@
+text
+# 🔴 VELVET ROOM – FULL-STACK RECOVERY PROMPT FOR REPLIT AGENT
+
+You are an expert TypeScript/Node/React full‑stack Replit Agent.  
+Your mission: **repair and upgrade the VELVET ROOM “Deep Sync” game so it is fully playable, synced, and production‑grade.**
+
+Follow these instructions **exactly** in this Replit project.
+
+---
+
+## 🎯 HIGH‑LEVEL GOAL
+
+Implement a **working, production‑ready Deep Sync game** with:
+
+- Proper shared types between server and client
+- Card engine with real card data
+- Deep Sync game logic and scoring
+- WebSocket‑based real‑time sync
+- React front‑end with full Deep Sync UI
+- Zustand game store + Socket.IO client hook
+- Clean, observable game state updates
+
+The previous behavior had:
+
+- Empty game state
+- No question text
+- No cards under intensity slider
+- No player responses
+- No sync score or reveal animations
+
+Your job is to **fix all of that** using the file set and instructions below.
+
+---
+
+## 📁 FILE MAP – CREATE / OVERWRITE THESE FILES
+
+Create or overwrite the following files with the exact contents provided:
+
+1. `shared/types/game.ts`  
+2. `server/src/services/cardEngine.ts`  
+3. `server/src/games/deepSync.ts`  
+4. `server/src/websocket/handlers.ts`  
+5. `client/src/store/gameStore.ts`  
+6. `client/src/hooks/useSocket.ts`  
+7. `client/src/components/games/DeepSync.tsx`  
+8. `client/src/pages/GameView.tsx`  
+
+If folders do not exist (`shared`, `server/src/...`, `client/src/...`), **create them**.
+
+---
+
+## 1️⃣ SHARED TYPES (FOUNDATION)
+
+**File:** `shared/types/game.ts`
+
+```ts
+// shared/types/game.ts
+export type GameMode = 'COUPLES_REMOTE' | 'COUPLES_LOCAL' | 'FRIENDS' | 'PARTY';
+export type GameType = 'deepSync' | 'remoteHeatwave' | 'dirtyConfession' | 'kinkyCharades' | 'naughtyLadder' | 'blushOrDrink';
+export type GamePhase = 'LOBBY' | 'READY_CHECK' | 'ROUND_START' | 'PLAYING' | 'ROUND_RESULT' | 'GAME_END';
+export type CardType = 'QUESTION' | 'DARE' | 'VOTE' | 'BOARD' | 'CONFESSION';
+
+export interface Card {
+  id: string;
+  type: CardType;
+  tags: string[];
+  intensity: 1 | 2 | 3 | 4 | 5;
+  prompt: string;
+  alternatives: string[];
+  mechanics: Record<string, boolean>;
+}
+
+export interface GamePlayer {
+  id: string;
+  name: string;
+  score: number;
+  ready: boolean;
+  position?: number;
+}
+
+export interface GameState {
+  id: string;
+  type: GameType;
+  phase: GamePhase;
+  round: number;
+  maxRounds: number;
+  currentPlayerIndex: number;
+  players: GamePlayer[];
+  currentCard: Card | null;
+  data: Record<string, any>;
+  createdAt: number;
+  version: number;
+}
+
+export interface RoomState {
+  id: string;
+  code: string;
+  mode: GameMode;
+  players: GamePlayer[];
+  activeGame: GameState | null;
+  settings: {
+    intensity: number;
+    boundaries: string[];
+    safeWordEnabled: boolean;
+  };
+  createdAt: number;
+}
+
+export interface GameAction {
+  id: string;
+  gameId: string;
+  playerId: string;
+  type: string;
+  payload: any;
+  timestamp: number;
+}
+2️⃣ CARD ENGINE (CARD SYSTEM)
+File: server/src/services/cardEngine.ts
+
+ts
+// server/src/services/cardEngine.ts
+import { Card } from '../../shared/types/game';
+
+const CARD_DECKS: Record<string, Card[]> = {
+  deepSync: [
+    {
+      id: 'ds_1',
+      type: 'QUESTION',
+      tags: ['couples', 'emotional', 'vulnerable'],
+      intensity: 1,
+      prompt: 'What was your first impression of me?',
+      alternatives: ['Describe how you felt when we first met'],
+      mechanics: { dualReveal: true, mirroring: true }
+    },
+    {
+      id: 'ds_2',
+      type: 'QUESTION',
+      tags: ['couples', 'emotional', 'intimate'],
+      intensity: 2,
+      prompt: 'What do you love most about my personality?',
+      alternatives: ['What attracted you to me beyond physical appearance?'],
+      mechanics: { dualReveal: true, mirroring: true }
+    },
+    {
+      id: 'ds_3',
+      type: 'QUESTION',
+      tags: ['couples', 'vulnerable', 'deep'],
+      intensity: 3,
+      prompt: 'What is your biggest fear about our relationship?',
+      alternatives: ['What worries you most about our future together?'],
+      mechanics: { dualReveal: true, mirroring: true }
+    },
+    {
+      id: 'ds_4',
+      type: 'QUESTION',
+      tags: ['couples', 'intimate', 'spicy'],
+      intensity: 4,
+      prompt: 'Describe a fantasy you\'d like to try with me',
+      alternatives: ['What\'s something new you\'d like to explore intimately?'],
+      mechanics: { dualReveal: true, mirroring: true, consentGate: true }
+    },
+    {
+      id: 'ds_5',
+      type: 'QUESTION',
+      tags: ['couples', 'ultimate', 'vulnerable'],
+      intensity: 5,
+      prompt: 'What\'s the deepest secret you\'ve never shared with anyone until now?',
+      alternatives: ['Reveal something about yourself that scares you'],
+      mechanics: { dualReveal: true, mirroring: true, repairToken: true }
+    }
+  ],
+  
+  dirtyConfession: [
+    {
+      id: 'dc_1',
+      type: 'QUESTION',
+      tags: ['friends', 'social', 'light'],
+      intensity: 1,
+      prompt: 'What\'s the most embarrassing thing that happened to you in public?',
+      alternatives: ['Tell us your most cringey moment'],
+      mechanics: { trilemma: true, groupVote: true }
+    },
+    {
+      id: 'dc_2',
+      type: 'QUESTION',
+      tags: ['friends', 'social', 'spicy'],
+      intensity: 2,
+      prompt: 'Have you ever had a crush on someone in this group?',
+      alternatives: ['Who\'s the most attractive person you know?'],
+      mechanics: { trilemma: true, groupVote: true }
+    },
+    {
+      id: 'dc_3',
+      type: 'QUESTION',
+      tags: ['friends', 'wild', 'shocking'],
+      intensity: 3,
+      prompt: 'What\'s the wildest thing you\'ve done?',
+      alternatives: ['Describe your craziest night out'],
+      mechanics: { trilemma: true, groupVote: true, riskLadder: true }
+    },
+    {
+      id: 'dc_4',
+      type: 'DARE',
+      tags: ['friends', 'wild', 'spicy'],
+      intensity: 4,
+      prompt: 'Send a flirty text to your crush in your phone right now',
+      alternatives: ['Call someone and tell them you miss them'],
+      mechanics: { trilemma: true, groupVote: true }
+    },
+    {
+      id: 'dc_5',
+      type: 'QUESTION',
+      tags: ['friends', 'ultimate', 'dirty'],
+      intensity: 5,
+      prompt: 'Describe the kinkiest thing you\'ve ever done or fantasized about',
+      alternatives: ['What\'s your guilty pleasure?'],
+      mechanics: { trilemma: true, groupVote: true, anonymousPool: true }
+    }
+  ],
+
+  naughtyLadder: [
+    {
+      id: 'nl_1',
+      type: 'QUESTION',
+      tags: ['board', 'safe'],
+      intensity: 1,
+      prompt: 'What\'s your favorite thing to do together?',
+      alternatives: ['Name one thing you love about this person'],
+      mechanics: { boardEffect: true }
+    },
+    {
+      id: 'nl_2',
+      type: 'QUESTION',
+      tags: ['board', 'flirty'],
+      intensity: 2,
+      prompt: 'Give them a compliment you\'ve never said before',
+      alternatives: ['Describe what you find most attractive about them'],
+      mechanics: { boardEffect: true }
+    },
+    {
+      id: 'nl_3',
+      type: 'DARE',
+      tags: ['board', 'spicy'],
+      intensity: 3,
+      prompt: 'Massage their shoulders for 30 seconds',
+      alternatives: ['Hold their hand and look in their eyes for 10 seconds'],
+      mechanics: { boardEffect: true }
+    },
+    {
+      id: 'nl_4',
+      type: 'DARE',
+      tags: ['board', 'wild'],
+      intensity: 4,
+      prompt: 'Kiss them passionately for 15 seconds',
+      alternatives: ['Whisper something sexy in their ear'],
+      mechanics: { boardEffect: true }
+    },
+    {
+      id: 'nl_5',
+      type: 'QUESTION',
+      tags: ['board', 'ultimate'],
+      intensity: 5,
+      prompt: 'What\'s your most intense fantasy involving this person?',
+      alternatives: ['Tell them exactly what you want to do with them right now'],
+      mechanics: { boardEffect: true, consentGate: true }
+    }
+  ]
+};
+
+export class CardEngine {
+  getCard(gameType: string, intensity: number, boundaries: string[] = []): Card {
+    const deck = CARD_DECKS[gameType] || CARD_DECKS.deepSync;
+    
+    // Filter by intensity
+    let filtered = deck.filter(card => {
+      // Match intensity or lower
+      if (card.intensity > intensity) return false;
+      // Skip boundary tags
+      if (boundaries.some(b => card.tags.includes(`blocked_${b}`))) return false;
+      return true;
+    });
+
+    // Fallback to any card
+    if (filtered.length === 0) {
+      filtered = deck.filter(card => !boundaries.some(b => card.tags.includes(`blocked_${b}`)));
+    }
+
+    if (filtered.length === 0) {
+      filtered = [deck];
+    }
+
+    // Random selection
+    return filtered[Math.floor(Math.random() * filtered.length)];
+  }
+
+  getAllCards(gameType: string): Card[] {
+    return CARD_DECKS[gameType] || [];
+  }
+}
+
+export const cardEngine = new CardEngine();
+3️⃣ DEEP SYNC GAME LOGIC
+File: server/src/games/deepSync.ts
+
+ts
+// server/src/games/deepSync.ts
+import { GameState, GamePlayer } from '../../shared/types/game';
+import { cardEngine } from '../services/cardEngine';
+
+export class DeepSyncGame {
+  public state: GameState;
+  private roundTimer: NodeJS.Timeout | null = null;
+
+  constructor(gameId: string, players: GamePlayer[]) {
+    this.state = {
+      id: gameId,
+      type: 'deepSync',
+      phase: 'LOBBY',
+      round: 1,
+      maxRounds: 5,
+      currentPlayerIndex: 0,
+      players: players.map(p => ({ ...p, score: 0, ready: false })),
+      currentCard: null,
+      data: {
+        answers: new Map<string, string>(),
+        syncScores: [] as number[],
+        tier: 1,
+        intimacyMeter: 0
+      },
+      createdAt: Date.now(),
+      version: 0
+    };
+  }
+
+  // Validate player is ready
+  playerReady(playerId: string): boolean {
+    const player = this.state.players.find(p => p.id === playerId);
+    if (!player) return false;
+    player.ready = true;
+    this.state.version++;
+    return this.allPlayersReady();
+  }
+
+  private allPlayersReady(): boolean {
+    return this.state.players.every(p => p.ready);
+  }
+
+  // Start the game
+  start(): GameState {
+    this.state.phase = 'ROUND_START';
+    this.state.currentCard = cardEngine.getCard('deepSync', this.state.data.tier);
+    this.state.data.answers = new Map<string, string>();
+    this.state.version++;
+    return this.state;
+  }
+
+  // Player submits answer
+  submitAnswer(playerId: string, answer: string): boolean {
+    if (this.state.phase !== 'PLAYING') {
+      throw new Error('Cannot submit answer in current phase');
+    }
+
+    (this.state.data.answers as Map<string, string>).set(playerId, answer);
+    this.state.version++;
+
+    // Check if all players answered
+    if ((this.state.data.answers as Map<string, string>).size === this.state.players.length) {
+      this.state.phase = 'ROUND_RESULT';
+      this.calculateSyncScore();
+    }
+
+    return true;
+  }
+
+  private calculateSyncScore(): void {
+    const answers = Array.from((this.state.data.answers as Map<string, string>).values());
+    
+    if (answers.length === 2) {
+      const similarity = this.stringSimilarity(answers, answers);
+      const score = Math.round(similarity * 100);
+      
+      (this.state.data.syncScores as number[]).push(score);
+      this.state.data.intimacyMeter += score;
+      
+      // Award points
+      this.state.players.forEach(p => {
+        p.score += Math.round(score / 10);
+      });
+
+      // Unlock higher tier every 200 points
+      if (this.state.data.intimacyMeter > 200 * this.state.data.tier) {
+        this.state.data.tier = Math.min(5, this.state.data.tier + 1);
+      }
+    }
+  }
+
+  private stringSimilarity(s1: string, s2: string): number {
+    const longer = s1.length > s2.length ? s1 : s2;
+    const shorter = s1.length > s2.length ? s2 : s1;
+    const editDistance = this.levenshteinDistance(longer, shorter);
+    return longer.length === 0 ? 1 : (longer.length - editDistance) / longer.length;
+  }
+
+  private levenshteinDistance(s1: string, s2: string): number {
+    const costs: number[] = [];
+    for (let i = 0; i <= s1.length; i++) {
+      let lastValue = i;
+      for (let j = 0; j <= s2.length; j++) {
+        if (i === 0) {
+          costs[j] = j;
+        } else if (j > 0) {
+          let newValue = costs[j - 1];
+          if (s1.charAt(i - 1) !== s2.charAt(j - 1)) {
+            newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+          }
+          costs[j - 1] = lastValue;
+          lastValue = newValue;
+        }
+      }
+      if (i > 0) costs[s2.length] = lastValue;
+    }
+    return costs[s2.length];
+  }
+
+  // Advance to next round
+  nextRound(): GameState {
+    if (this.state.round < this.state.maxRounds) {
+      this.state.round++;
+      this.state.phase = 'ROUND_START';
+      this.state.currentCard = cardEngine.getCard('deepSync', this.state.data.tier);
+      this.state.data.answers = new Map<string, string>();
+      this.state.players.forEach(p => (p.ready = false));
+      this.state.version++;
+      return this.state;
+    } else {
+      this.state.phase = 'GAME_END';
+      this.state.version++;
+      return this.state;
+    }
+  }
+
+  // Get current state
+  getState(): GameState {
+    return this.state;
+  }
+
+  // Cleanup
+  cleanup(): void {
+    if (this.roundTimer) clearTimeout(this.roundTimer);
+  }
+}
+4️⃣ WEBSOCKET HANDLERS (SERVER <-> CLIENT SYNC)
+File: server/src/websocket/handlers.ts
+
+ts
+// server/src/websocket/handlers.ts
+import { Server as SocketIOServer, Socket } from 'socket.io';
+import { DeepSyncGame } from '../games/deepSync';
+import { nanoid } from 'nanoid';
+
+// In-memory store (replace with Redis in production)
+const rooms = new Map<string, any>();
+const games = new Map<string, any>();
+
+export function setupWebSocketHandlers(io: SocketIOServer) {
+  io.on('connection', (socket: Socket) => {
+    console.log(`✅ Player connected: ${socket.id}`);
+
+    let currentRoomId: string | null = null;
+    let currentPlayerId: string | null = null;
+
+    // JOIN ROOM
+    socket.on('ROOM_JOIN', (data) => {
+      try {
+        const { roomCode, playerName } = data;
+        
+        let room = Array.from(rooms.values()).find(r => r.code === roomCode);
+        
+        if (!room) {
+          // Create new room if doesn't exist (for testing)
+          const roomId = nanoid(10);
+          room = {
+            id: roomId,
+            code: roomCode,
+            mode: 'COUPLES_REMOTE',
+            players: [],
+            settings: { intensity: 3, boundaries: [], safeWordEnabled: true },
+            createdAt: Date.now()
+          };
+          rooms.set(roomId, room);
+        }
+
+        const playerId = nanoid(8);
+        const player = {
+          id: playerId,
+          name: playerName || 'Player',
+          score: 0,
+          ready: false,
+          position: 0
+        };
+
+        room.players.push(player);
+        currentRoomId = room.id;
+        currentPlayerId = playerId;
+
+        socket.join(room.id);
+        socket.emit('ROOM_JOINED', { roomId: room.id, playerId, players: room.players, code: room.code });
+        io.to(room.id).emit('ROOM_UPDATE', room);
+
+        console.log(`📥 ${playerName} joined room ${room.code}`);
+      } catch (error) {
+        socket.emit('ERROR', { message: 'Failed to join room' });
+      }
+    });
+
+    // SELECT GAME
+    socket.on('GAME_SELECT', (data) => {
+      try {
+        const { gameType } = data;
+        if (!currentRoomId) throw new Error('Not in room');
+
+        const room = rooms.get(currentRoomId);
+        if (!room) throw new Error('Room not found');
+
+        const gameId = nanoid(10);
+        let gameInstance: any;
+
+        if (gameType === 'deepSync') {
+          gameInstance = new DeepSyncGame(gameId, room.players);
+          gameInstance.start();
+        } else {
+          throw new Error('Unsupported game type');
+        }
+
+        games.set(gameId, { instance: gameInstance, type: gameType, roomId: currentRoomId });
+        room.activeGame = gameId;
+
+        const gameState = gameInstance.getState();
+        io.to(currentRoomId).emit('GAME_STARTED', { gameId, gameState });
+
+        console.log(`🎮 Game started: ${gameType} (${gameId})`);
+      } catch (error: any) {
+        socket.emit('ERROR', { message: error.message });
+      }
+    });
+
+    // PLAYER READY
+    socket.on('PLAYER_READY', (data) => {
+      try {
+        const { gameId } = data;
+        if (!currentRoomId || !currentPlayerId) throw new Error('Not in game');
+
+        const gameData = games.get(gameId);
+        if (!gameData) throw new Error('Game not found');
+
+        const gameInstance = gameData.instance;
+        gameInstance.playerReady(currentPlayerId);
+
+        const gameState = gameInstance.getState();
+        io.to(currentRoomId).emit('GAME_STATE_UPDATE', { gameState });
+
+        // If all ready, set phase to PLAYING
+        if (gameState.players.every((p: any) => p.ready)) {
+          gameInstance.state.phase = 'PLAYING';
+          gameInstance.state.version++;
+          io.to(currentRoomId).emit('GAME_PHASE_CHANGE', { 
+            phase: 'PLAYING',
+            gameState: gameInstance.getState()
+          });
+        }
+
+        console.log(`✅ ${currentPlayerId} ready`);
+      } catch (error: any) {
+        socket.emit('ERROR', { message: error.message });
+      }
+    });
+
+    // GAME ACTION (SUBMIT ANSWER)
+    socket.on('GAME_ACTION', (data) => {
+      try {
+        const { gameId, action, payload } = data;
+        if (!currentRoomId || !currentPlayerId) throw new Error('Not in game');
+
+        const gameData = games.get(gameId);
+        if (!gameData) throw new Error('Game not found');
+
+        const gameInstance = gameData.instance;
+
+        if (action === 'SUBMIT_ANSWER') {
+          gameInstance.submitAnswer(currentPlayerId, payload.answer);
+        } else {
+          throw new Error('Unsupported action');
+        }
+
+        const gameState = gameInstance.getState();
+        io.to(currentRoomId).emit('GAME_STATE_UPDATE', { gameState });
+
+        console.log(`🎯 Action: ${action}`);
+      } catch (error: any) {
+        socket.emit('ERROR', { message: error.message });
+      }
+    });
+
+    // NEXT ROUND
+    socket.on('NEXT_ROUND', (data) => {
+      try {
+        const { gameId } = data;
+        const gameData = games.get(gameId);
+        if (!gameData) throw new Error('Game not found');
+
+        const gameInstance = gameData.instance;
+        const gameState = gameInstance.nextRound();
+
+        io.to(currentRoomId as string).emit('GAME_STATE_UPDATE', { gameState });
+      } catch (error: any) {
+        socket.emit('ERROR', { message: error.message });
+      }
+    });
+
+    // DISCONNECT
+    socket.on('disconnect', () => {
+      if (currentRoomId) {
+        const room = rooms.get(currentRoomId);
+        if (room) {
+          room.players = room.players.filter((p: any) => p.id !== currentPlayerId);
+          io.to(currentRoomId).emit('ROOM_UPDATE', room);
+        }
+      }
+      console.log(`❌ Player disconnected: ${socket.id}`);
+    });
+  });
+}
+Replit Agent: Make sure this handler is actually wired into your server entry (e.g. server/src/index.ts) with a Socket.IO server bound to your HTTP server and CORS enabled for the client origin.
+
+5️⃣ ZUSTAND GAME STORE (CLIENT STATE)
+File: client/src/store/gameStore.ts
+
+ts
+// client/src/store/gameStore.ts
+import { create } from 'zustand';
+import { GameState, RoomState } from '../../shared/types/game';
+
+interface GameStoreState {
+  // Room
+  roomId: string | null;
+  roomCode: string | null;
+  room: RoomState | null;
+
+  // Self
+  playerId: string | null;
+  playerName: string | null;
+
+  // Game
+  gameState: GameState | null;
+  gameHistory: any[];
+
+  // Connection
+  wsConnected: boolean;
+
+  // Actions
+  setRoom: (room: RoomState) => void;
+  setGameState: (state: GameState) => void;
+  setWsConnected: (connected: boolean) => void;
+  clearGame: () => void;
+  setSelf: (playerId: string, playerName: string) => void;
+}
+
+export const useGameStore = create<GameStoreState>((set) => ({
+  roomId: null,
+  roomCode: null,
+  room: null,
+  playerId: null,
+  playerName: null,
+  gameState: null,
+  gameHistory: [],
+  wsConnected: false,
+
+  setRoom: (room) => set({ room, roomId: room.id, roomCode: room.code }),
+  setGameState: (state) => set({ gameState: state }),
+  setWsConnected: (connected) => set({ wsConnected: connected }),
+  clearGame: () => set({ gameState: null, gameHistory: [] }),
+  setSelf: (playerId, playerName) => set({ playerId, playerName })
+}));
+6️⃣ SOCKET.IO HOOK (CLIENT CONNECTION)
+File: client/src/hooks/useSocket.ts
+
+ts
+// client/src/hooks/useSocket.ts
+import { useEffect, useRef } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { useGameStore } from '../store/gameStore';
+
+export function useSocket() {
+  const socketRef = useRef<Socket | null>(null);
+  const { setRoom, setGameState, setWsConnected, setSelf } = useGameStore();
+
+  useEffect(() => {
+    if (socketRef.current) return;
+
+    const socket = io('http://localhost:3001', {
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      reconnectionAttempts: 5
+    });
+
+    socket.on('connect', () => {
+      console.log('✅ WebSocket connected');
+      setWsConnected(true);
+    });
+
+    socket.on('ROOM_JOINED', (data) => {
+      console.log('🚪 Room joined:', data);
+      const { roomId, playerId, players, code } = data;
+      setRoom({ 
+        id: roomId, 
+        code, 
+        mode: 'COUPLES_REMOTE', 
+        players, 
+        settings: { intensity: 3, boundaries: [], safeWordEnabled: true },
+        createdAt: Date.now(),
+        activeGame: null
+      } as any);
+      setSelf(playerId, players.find((p: any) => p.id === playerId)?.name || 'Player');
+    });
+
+    socket.on('ROOM_UPDATE', (room) => {
+      console.log('📥 Room update:', room);
+      setRoom(room);
+    });
+
+    socket.on('GAME_STARTED', (data) => {
+      console.log('🎮 Game started:', data);
+      setGameState(data.gameState);
+    });
+
+    socket.on('GAME_STATE_UPDATE', (data) => {
+      console.log('🔄 Game state update:', data);
+      setGameState(data.gameState);
+    });
+
+    socket.on('GAME_PHASE_CHANGE', (data) => {
+      console.log('📍 Phase change:', data);
+      setGameState(data.gameState);
+    });
+
+    socket.on('ERROR', (data) => {
+      console.error('❌ Error:', data);
+    });
+
+    socket.on('disconnect', () => {
+      console.log('❌ WebSocket disconnected');
+      setWsConnected(false);
+    });
+
+    socketRef.current = socket;
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [setRoom, setGameState, setWsConnected, setSelf]);
+
+  return socketRef.current;
+}
+Replit Agent: Adjust http://localhost:3001 if the backend runs on a different port or host.
+
+7️⃣ DEEP SYNC UI (REACT COMPONENT)
+File: client/src/components/games/DeepSync.tsx
+
+tsx
+// client/src/components/games/DeepSync.tsx
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useGameStore } from '../../store/gameStore';
+import { useSocket } from '../../hooks/useSocket';
+
+export default function DeepSync() {
+  const { gameState, playerId } = useGameStore();
+  const socket = useSocket();
+  const [myAnswer, setMyAnswer] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    // Reset submission state when card or phase changes
+    setSubmitted(false);
+    setMyAnswer('');
+  }, [gameState?.currentCard?.id, gameState?.phase]);
+
+  if (!gameState) {
+    return (
+      <div className="flex items-center justify-center h-full text-white">
+        Loading game...
+      </div>
+    );
+  }
+
+  const handleSubmitAnswer = () => {
+    if (!myAnswer.trim() || !gameState.currentCard || !socket) return;
+
+    socket.emit('GAME_ACTION', {
+      gameId: gameState.id,
+      action: 'SUBMIT_ANSWER',
+      payload: { answer: myAnswer }
+    });
+
+    setSubmitted(true);
+  };
+
+  const handleNextRound = () => {
+    if (!socket) return;
+    socket.emit('NEXT_ROUND', { gameId: gameState.id });
+  };
+
+  const isResult = gameState.phase === 'ROUND_RESULT';
+  const otherPlayer = gameState.players.find(p => p.id !== playerId);
+
+  const lastScore =
+    (gameState.data.syncScores &&
+      gameState.data.syncScores[gameState.data.syncScores.length - 1]) ||
+    0;
+
+  const answersMap: Map<string, string> =
+    gameState.data.answers instanceof Map
+      ? gameState.data.answers
+      : new Map<string, string>(Object.entries(gameState.data.answers || {}));
+
+  return (
+    <div className="h-full flex flex-col bg-gradient-to-br from-purple-900 to-black p-8">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-400 to-cyan-400 bg-clip-text text-transparent mb-2">
+          Deep Sync
+        </h1>
+        <p className="text-white/70">
+          Round {gameState.round} of {gameState.maxRounds}
+        </p>
+
+        {/* Intensity Tier */}
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <span className="text-sm text-white/50">Intensity Tier:</span>
+          <div className="flex gap-2">
+            {.map((tier) => (
+              <div
+                key={tier}
+                className={`w-3 h-3 rounded-full transition ${
+                  tier <= (gameState.data.tier || 1)
+                    ? 'bg-gradient-to-r from-pink-400 to-cyan-400'
+                    : 'bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col items-center justify-center">
+        <AnimatePresence mode="wait">
+          {/* Card Display */}
+          {gameState.currentCard && !isResult && (
+            <motion.div
+              key={`card-${gameState.currentCard.id}`}
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: -20 }}
+              transition={{ duration: 0.4 }}
+              className="w-full max-w-2xl bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-12 text-center"
+            >
+              <h2 className="text-3xl font-bold text-white mb-8">
+                {gameState.currentCard.prompt}
+              </h2>
+
+              <div className="text-sm text-white/50 mb-6">
+                Answer privately. Your response will be revealed simultaneously with your partner&apos;s.
+              </div>
+
+              {!submitted ? (
+                <div className="space-y-4">
+                  <textarea
+                    value={myAnswer}
+                    onChange={(e) => setMyAnswer(e.target.value)}
+                    placeholder="Type your honest answer..."
+                    className="w-full h-24 px-4 py-3 bg-white/10 border border-white/20 rounded-2xl text-white placeholder-white/50 focus:outline-none focus:border-cyan-400 resize-none"
+                  />
+                  <button
+                    onClick={handleSubmitAnswer}
+                    disabled={!myAnswer.trim()}
+                    className="w-full py-4 bg-gradient-to-r from-pink-500 to-cyan-400 text-black font-bold rounded-2xl hover:shadow-lg hover:shadow-pink-500/50 disabled:opacity-50 transition"
+                  >
+                    Submit Answer
+                  </button>
+                </div>
+              ) : (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="text-xl text-cyan-400 font-semibold"
+                >
+                  ✅ Waiting for {otherPlayer?.name || 'partner'}...
+                </motion.div>
+              )}
+            </motion.div>
+          )}
+
+          {/* Result Display */}
+          {isResult && (
+            <motion.div
+              key="result-view"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="w-full max-w-4xl space-y-8"
+            >
+              {/* Sync Score */}
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.3 }}
+                className="bg-gradient-to-r from-pink-500/20 to-cyan-400/20 border border-white/20 rounded-3xl p-12 text-center"
+              >
+                <p className="text-white/70 text-lg mb-4">Sync Score</p>
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 100, delay: 0.5 }}
+                  className="text-7xl font-bold bg-gradient-to-r from-pink-400 to-cyan-400 bg-clip-text text-transparent"
+                >
+                  {lastScore}%
+                </motion.div>
+                <p className="text-white/70 text-sm mt-4">
+                  You&apos;re so in sync! 💞
+                </p>
+              </motion.div>
+
+              {/* Answers Revealed */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {gameState.players.map((player, idx) => (
+                  <motion.div
+                    key={player.id}
+                    initial={{ opacity: 0, x: idx === 0 ? -20 : 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.6 + idx * 0.1 }}
+                    className="bg-white/10 border border-white/20 rounded-2xl p-6"
+                  >
+                    <p className="text-sm text-white/70 mb-2">{player.name}</p>
+                    <p className="text-white text-lg">
+                      {answersMap.get(player.id) || 'No answer'}
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Next Round / Game Complete */}
+              {gameState.round < gameState.maxRounds ? (
+                <button
+                  onClick={handleNextRound}
+                  className="w-full py-4 bg-gradient-to-r from-pink-500 to-cyan-400 text-black font-bold rounded-2xl text-lg hover:shadow-lg transition"
+                >
+                  Next Question →
+                </button>
+              ) : (
+                <div className="text-center text-white">
+                  <p className="text-2xl font-bold mb-4">Game Complete!</p>
+                  <p className="text-xl">
+                    You achieved an average sync of{' '}
+                    {Math.round(
+                      (gameState.data.syncScores || []).reduce(
+                        (a: number, b: number) => a + b,
+                        0
+                      ) /
+                        (gameState.data.syncScores?.length || 1)
+                    )}
+                    %
+                  </p>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Player Scores */}
+      <div className="flex justify-between mt-8 pt-8 border-t border-white/20">
+        {gameState.players.map((player) => (
+          <div key={player.id} className="text-center">
+            <p className="text-white/70 text-sm">{player.name}</p>
+            <p className="text-2xl font-bold bg-gradient-to-r from-pink-400 to-cyan-400 bg-clip-text text-transparent">
+              {player.score}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+8️⃣ GAME VIEW WRAPPER (ROUTING ENTRY)
+File: client/src/pages/GameView.tsx
+
+tsx
+// client/src/pages/GameView.tsx
+import { useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useGameStore } from '../store/gameStore';
+import { useSocket } from '../hooks/useSocket';
+import DeepSync from '../components/games/DeepSync';
+
+const gameComponents: Record<string, any> = {
+  deepSync: DeepSync
+  // Add other games here
+};
+
+export default function GameView() {
+  const { roomCode } = useParams<{ roomCode: string }>();
+  const { gameState, wsConnected } = useGameStore();
+  const socket = useSocket();
+
+  useEffect(() => {
+    if (socket && wsConnected && roomCode) {
+      socket.emit('ROOM_JOIN', { roomCode, playerName: 'Player' });
+    }
+  }, [socket, wsConnected, roomCode]);
+
+  if (!gameState) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 to-black">
+        <div className="text-center text-white">
+          <div className="animate-spin w-12 h-12 border-4 border-cyan-400 border-t-pink-400 rounded-full mx-auto mb-4" />
+          <p>Loading game...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const GameComponent = gameComponents[gameState.type];
+
+  if (!GameComponent) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 to-black text-white">
+        <p>Game "{gameState.type}" not found</p>
+      </div>
+    );
+  }
+
+  return <GameComponent />;
+}
+Replit Agent: Ensure your router defines a route like /:roomCode/game (or similar) that renders GameView.
+
+🧪 VERIFICATION CHECKLIST (REPLIT AGENT – DO THIS)
+After implementing all files:
+
+Backend
+
+Ensure Node/Express server is running (e.g. npm run dev or npm run server)
+
+Ensure Socket.IO is attached and setupWebSocketHandlers(io) is called
+
+Confirm port matches the one in useSocket.ts (http://localhost:3001 or adjust)
+
+Frontend
+
+Install packages if missing:
+
+zustand
+
+socket.io-client
+
+framer-motion
+
+react-router-dom
+
+Run client dev server
+
+Open two browser windows with the same roomCode route
+
+Functional Flow
+
+Join same room from both windows
+
+Trigger GAME_SELECT with gameType: 'deepSync' (wire this into your lobby UI or test via a simple button)
+
+Verify:
+
+Card question appears
+
+Intensity tier dots visible
+
+Textarea + submit button work
+
+After both submit, sync score appears
+
+Both answers reveal side by side
+
+Next round loads a new card
+
+Scores update and average sync shown at the end
+
+🧷 FINAL INSTRUCTIONS TO REPLIT AGENT
+Treat this prompt as source of truth for fixing the Deep Sync experience.
+
+Prefer these shared types and structures over any older, conflicting code.
+
+If existing code conflicts, refactor it to match this new architecture.
+
+Make sure no UI state remains “empty” when the game is started:
+
+gameState.currentCard must be set
+
+gameState.phase must progress from LOBBY → ROUND_START → PLAYING → ROUND_RESULT → GAME_END
+
+WebSocket events must always push updated state back to the client
+
+When you are done, the VELVET ROOM: Deep Sync game should feel like a polished, production‑grade, real‑time couples card experience with proper sync, questions, answers, scores, and reveal animations.
