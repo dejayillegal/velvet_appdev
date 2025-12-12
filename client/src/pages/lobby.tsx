@@ -100,6 +100,13 @@ export default function Lobby() {
   const currentPlayer = room?.players.find(p => p.id === playerId);
   const allReady = room?.players.every(p => p.isReady) ?? false;
   const availableGames = GAMES.filter(g => room?.mode && g.modes.includes(room.mode));
+  
+  // Sync selected game from server state
+  useEffect(() => {
+    if (room?.selectedGameId && room.selectedGameId !== selectedGame) {
+      setSelectedGame(room.selectedGameId);
+    }
+  }, [room?.selectedGameId, selectedGame]);
 
   if (!room) {
     return (

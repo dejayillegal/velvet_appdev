@@ -246,10 +246,14 @@ export class WebSocketServer {
       return;
     }
 
+    // Create the game engine but don't set room.activeGame yet
+    // The game only becomes active after GAME_START is called
     const gameEngine = new GameEngine(payload.gameId, room, this.cardEngine);
     this.gameEngines.set(payload.roomId, gameEngine);
 
-    room.activeGame = gameEngine.getGameState();
+    // Store selected game info without making it "active" (which triggers navigation)
+    room.selectedGameId = payload.gameId;
+    
     this.broadcastRoomUpdate(payload.roomId);
   }
 

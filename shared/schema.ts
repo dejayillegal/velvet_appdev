@@ -180,6 +180,7 @@ export interface RoomState {
   id: string;
   mode: GameMode;
   players: Player[];
+  selectedGameId?: GameType; // Game selected by host but not yet started
   activeGame: {
     id: GameType;
     phase: GamePhase;

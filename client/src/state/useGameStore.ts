@@ -54,11 +54,31 @@ export const useGameStore = create<GameStore>()(
       setAgeVerified: (isAgeVerified) => set({ isAgeVerified }),
       setRoom: (room) => {
         if (room) {
-          set({ 
-            room, 
-            lastRoomId: room.id, 
-            lastRoomCode: room.id 
-          });
+          // Merge with existing room to preserve optional fields like selectedGameId
+          const existingRoom = get().room;
+          if (existingRoom?.id === room.id) {
+            // Same room - merge to preserve optional fields
+            const mergedRoom = { 
+              ...existingRoom, 
+              ...room,
+              // Only overwrite selectedGameId if explicitly provided in incoming room
+              selectedGameId: room.selectedGameId !== undefined 
+                ? room.selectedGameId 
+                : existingRoom.selectedGameId
+            };
+            set({ 
+              room: mergedRoom, 
+              lastRoomId: room.id, 
+              lastRoomCode: room.id 
+            });
+          } else {
+            // Different room - use as-is
+            set({ 
+              room, 
+              lastRoomId: room.id, 
+              lastRoomCode: room.id 
+            });
+          }
         } else {
           set({ room });
         }
