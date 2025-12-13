@@ -1,5 +1,8 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { DeepSyncGame } from '../games/deepSync';
+import { NaughtyLadderGame } from '../games/naughtyLadder';
+import { TruthOrDareGame, TruthOrDareChoice } from '../games/truthOrDare';
+import { WouldYouRatherGame } from '../games/wouldYouRather';
 import { nanoid } from 'nanoid';
 
 const rooms = new Map<string, any>();
@@ -7,7 +10,7 @@ const games = new Map<string, any>();
 
 export function setupWebSocketHandlers(io: SocketIOServer) {
   io.on('connection', (socket: Socket) => {
-    console.log(`✅ Player connected: ${socket.id}`);
+    console.log(`Player connected: ${socket.id}`);
 
     let currentRoomId: string | null = null;
     let currentPlayerId: string | null = null;
@@ -48,7 +51,7 @@ export function setupWebSocketHandlers(io: SocketIOServer) {
         socket.emit('ROOM_JOINED', { roomId: room.id, playerId, players: room.players, code: room.code });
         io.to(room.id).emit('ROOM_UPDATE', room);
 
-        console.log(`📥 ${playerName} joined room ${room.code}`);
+        console.log(`${playerName} joined room ${room.code}`);
       } catch (error) {
         socket.emit('ERROR', { message: 'Failed to join room' });
       }
@@ -65,11 +68,25 @@ export function setupWebSocketHandlers(io: SocketIOServer) {
         const gameId = nanoid(10);
         let gameInstance: any;
 
-        if (gameType === 'deepSync') {
-          gameInstance = new DeepSyncGame(gameId, room.players);
-          gameInstance.start();
-        } else {
-          throw new Error('Unsupported game type');
+        switch (gameType) {
+          case 'deepSync':
+          case 'DEEP_SYNC':
+            gameInstance = new DeepSyncGame(gameId, room.players);
+            break;
+          case 'naughtyLadder':
+          case 'NAUGHTY_LADDER':
+            gameInstance = new NaughtyLadderGame(gameId, room.players);
+            break;
+          case 'truthOrDare':
+          case 'TRUTH_OR_DARE':
+            gameInstance = new TruthOrDareGame(gameId, room.players);
+            break;
+          case 'wouldYouRather':
+          case 'WOULD_YOU_RATHER':
+            gameInstance = new WouldYouRatherGame(gameId, room.players);
+            break;
+          default:
+            throw new Error(`Unsupported game type: ${gameType}`);
         }
 
         games.set(gameId, { instance: gameInstance, type: gameType, roomId: currentRoomId });
@@ -78,7 +95,7 @@ export function setupWebSocketHandlers(io: SocketIOServer) {
         const gameState = gameInstance.getState();
         io.to(currentRoomId).emit('GAME_STARTED', { gameId, gameState });
 
-        console.log(`🎮 Game started: ${gameType} (${gameId})`);
+        console.log(`Game started: ${gameType} (${gameId})`);
       } catch (error: any) {
         socket.emit('ERROR', { message: error.message });
       }
