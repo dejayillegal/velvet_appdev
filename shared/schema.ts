@@ -43,7 +43,9 @@ export type GameType =
   | 'DIRTY_CONFESSION' 
   | 'KINKY_CHARADES' 
   | 'NAUGHTY_LADDER' 
-  | 'BLUSH_OR_DRINK';
+  | 'BLUSH_OR_DRINK'
+  | 'TRUTH_OR_DARE'
+  | 'WOULD_YOU_RATHER';
 
 // Player interface
 export interface Player {
@@ -166,6 +168,27 @@ export interface BlushOrDrinkState {
   drinkCounts: Record<string, number>;
 }
 
+export interface TruthOrDareState {
+  currentChoice: 'TRUTH' | 'DARE' | null;
+  currentPrompt: { id: string; type: 'TRUTH' | 'DARE'; tier: number; prompt: string } | null;
+  currentTier: 1 | 2 | 3 | 4 | 5;
+  responses: Record<string, { completed: boolean; skipped: boolean }>;
+  partnerResponse: 'accept' | 'reject' | 'modify' | null;
+  modifiedDare: string | null;
+  roundHistory: { playerId: string; choice: 'TRUTH' | 'DARE'; prompt: string; completed: boolean }[];
+}
+
+export interface WouldYouRatherState {
+  currentQuestion: { id: string; tier: number; optionA: string; optionB: string; followUp?: string } | null;
+  currentTier: 1 | 2 | 3 | 4 | 5;
+  playerChoices: Record<string, 'A' | 'B'>;
+  revealed: boolean;
+  syncScore: number;
+  totalMatches: number;
+  followUpAsked: boolean;
+  followUpQuestion: string | null;
+}
+
 // Union type for all game states
 export type GameState = 
   | { type: 'DEEP_SYNC'; data: DeepSyncState }
@@ -173,7 +196,9 @@ export type GameState =
   | { type: 'DIRTY_CONFESSION'; data: DirtyConfessionState }
   | { type: 'KINKY_CHARADES'; data: KinkyCharadesState }
   | { type: 'NAUGHTY_LADDER'; data: NaughtyLadderState }
-  | { type: 'BLUSH_OR_DRINK'; data: BlushOrDrinkState };
+  | { type: 'BLUSH_OR_DRINK'; data: BlushOrDrinkState }
+  | { type: 'TRUTH_OR_DARE'; data: TruthOrDareState }
+  | { type: 'WOULD_YOU_RATHER'; data: WouldYouRatherState };
 
 // Room State
 export interface RoomState {
@@ -239,11 +264,18 @@ export type GameAction =
   | { type: 'SUBMIT_GUESS'; guess: string }
   | { type: 'SUBMIT_HINT'; hint: string }
   | { type: 'ROLL_DICE' }
+  | { type: 'MOVE_PLAYER' }
+  | { type: 'COMPLETE_ACTION' }
   | { type: 'USE_REPAIR_TOKEN' }
   | { type: 'SUBMIT_STORY_PART'; text: string }
   | { type: 'SUBMIT_CONFESSION'; confession: string }
   | { type: 'GUESS_AUTHOR'; confessionId: string; authorId: string }
-  | { type: 'UPDATE_SLIDER'; sliderId: string; value: number };
+  | { type: 'UPDATE_SLIDER'; sliderId: string; value: number }
+  | { type: 'CHOOSE_TRUTH_OR_DARE'; choice: 'TRUTH' | 'DARE' }
+  | { type: 'PARTNER_RESPOND'; response: 'accept' | 'reject' | 'modify'; modifiedDare?: string }
+  | { type: 'COMPLETE_PROMPT'; completed: boolean }
+  | { type: 'MAKE_CHOICE'; choice: 'A' | 'B' }
+  | { type: 'NEXT_ROUND' };
 
 // Game info for display
 export interface GameInfo {
@@ -310,5 +342,23 @@ export const GAMES: GameInfo[] = [
     maxPlayers: 6,
     modes: ['FRIENDS_LOCAL', 'FRIENDS_ONLINE', 'PARTY_LOCAL', 'PARTY_ONLINE'],
     icon: 'glass'
+  },
+  {
+    id: 'TRUTH_OR_DARE',
+    name: 'Truth or Dare',
+    description: 'Classic couples edition with escalating intensity tiers',
+    minPlayers: 2,
+    maxPlayers: 2,
+    modes: ['COUPLES_LOCAL', 'COUPLES_REMOTE'],
+    icon: 'target'
+  },
+  {
+    id: 'WOULD_YOU_RATHER',
+    name: 'Would You Rather',
+    description: 'Pick between impossible choices and discover your sync!',
+    minPlayers: 2,
+    maxPlayers: 2,
+    modes: ['COUPLES_LOCAL', 'COUPLES_REMOTE'],
+    icon: 'help-circle'
   }
 ];
